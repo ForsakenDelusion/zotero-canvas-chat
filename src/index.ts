@@ -250,7 +250,12 @@ export function startup(id: string) {
 }
 
 export async function shutdown() {
-  unregisterReader?.();
+  try {
+    unregisterReader?.();
+  } catch (error) {
+    Zotero.logError(error instanceof Error ? error : new Error(String(error)));
+  }
+  unregisterReader = undefined;
   injectedUI?.dispose();
   injectedUI = undefined;
   for (const detach of mounts) detach();
