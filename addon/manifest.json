@@ -3,6 +3,11 @@
   "name": "Canvas Chat",
   "version": "0.4.30",
   "description": "Reading canvases in the LLM for Zotero side panel.",
+  "icons": {
+    "48": "content/icons/icon-48.png",
+    "96": "content/icons/icon-96.png",
+    "128": "content/icons/icon-128.png"
+  },
   "homepage_url": "https://github.com/ForsakenDelusion/zotero-canvas-chat",
   "applications": {
     "zotero": {

@@ -1,4 +1,4 @@
-# Canvas Chat
+# <img src="addon/content/icons/logo.svg" width="32" height="32" align="absmiddle" alt="Canvas Chat Logo" /> Canvas Chat
 
 [![Latest Release](https://img.shields.io/github/v/release/ForsakenDelusion/zotero-canvas-chat)](https://github.com/ForsakenDelusion/zotero-canvas-chat/releases)
 [![Zotero 中文社区 · 已收录](https://zotero-chinese.com/badges/listed.svg)](https://zotero-chinese.com/plugins/)

@@ -225,10 +225,10 @@ function attach(win: HostWindow, receiver: Receiver) {
       background: var(--fill-quinary); color: var(--fill-primary);
     }
     .zcanvas-icon {
-      display: inline-block; flex: none; width: 13px; height: 13px; box-sizing: border-box;
-      border: 1.5px solid currentColor; border-radius: 3px;
-      background: linear-gradient(currentColor, currentColor) 42% / 1px 100% no-repeat,
-        linear-gradient(currentColor, currentColor) 100% 55% / 60% 1px no-repeat;
+      display: inline-block; flex: none; width: 14px; height: 14px;
+      background-color: currentColor;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 2.5h8A2.5 2.5 0 0 1 14.5 5v4.5A2.5 2.5 0 0 1 12 12H6.4L3 14l.8-2.2A2.4 2.4 0 0 1 1.5 9.5V5A2.5 2.5 0 0 1 4 2.5Z'/%3E%3Cpath d='M5.2 7.2C7 7.2 7.5 5.4 9.8 5.4'/%3E%3Cpath d='M5.2 7.2C7 7.2 7.5 9 9.8 9'/%3E%3Ccircle cx='4.8' cy='7.2' r='1.1' fill='%23000' stroke='none'/%3E%3Ccircle cx='10.6' cy='5.4' r='1.1' fill='%23000' stroke='none'/%3E%3Ccircle cx='10.6' cy='9' r='1.1' fill='%23000' stroke='none'/%3E%3C/svg%3E") center / contain no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 2.5h8A2.5 2.5 0 0 1 14.5 5v4.5A2.5 2.5 0 0 1 12 12H6.4L3 14l.8-2.2A2.4 2.4 0 0 1 1.5 9.5V5A2.5 2.5 0 0 1 4 2.5Z'/%3E%3Cpath d='M5.2 7.2C7 7.2 7.5 5.4 9.8 5.4'/%3E%3Cpath d='M5.2 7.2C7 7.2 7.5 9 9.8 9'/%3E%3Ccircle cx='4.8' cy='7.2' r='1.1' fill='%23000' stroke='none'/%3E%3Ccircle cx='10.6' cy='5.4' r='1.1' fill='%23000' stroke='none'/%3E%3Ccircle cx='10.6' cy='9' r='1.1' fill='%23000' stroke='none'/%3E%3C/svg%3E") center / contain no-repeat;
     }
     .llm-standalone-title-action.zcanvas-top {
       width: auto; min-width: 0; gap: 5px; padding-inline: 7px; white-space: nowrap;

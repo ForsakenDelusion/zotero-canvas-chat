@@ -1,0 +1,16 @@
+<svg viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="zcanvas-logo-bg" x1="16" y1="8" x2="112" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2277E0" />
+      <stop offset="100%" stop-color="#1356AD" />
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#zcanvas-logo-bg)" />
+  <rect x="6.75" y="6.75" width="114.5" height="114.5" rx="27.25" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.5" />
+  <path d="M44 30H84C95.0457 30 104 38.9543 104 50V68C104 79.0457 95.0457 88 84 88H52.5L32 99.5L36.5 85.2C29.0 81.8 24 75.5 24 68V50C24 38.9543 32.9543 30 44 30Z" fill="#FFFFFF" />
+  <path d="M46 59C58 59 61 46 76 46" stroke="#1768CB" stroke-width="5" stroke-linecap="round" />
+  <path d="M46 59C58 59 61 72 76 72" stroke="#1768CB" stroke-width="5" stroke-linecap="round" />
+  <circle cx="44" cy="59" r="7" fill="#D93846" />
+  <circle cx="81" cy="46" r="6.5" fill="#1768CB" />
+  <circle cx="81" cy="72" r="5.5" fill="#FFFFFF" stroke="#1768CB" stroke-width="4" />
+</svg>
