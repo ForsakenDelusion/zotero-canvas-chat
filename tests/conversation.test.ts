@@ -1157,8 +1157,9 @@ test("parentPaper and zoteroHost support standalone PDF attachments end to end",
   }
 });
 
-test("readerHooks injects and cleans up toolbar buttons on already-open standalone and regular readers without duplicates", async () => {
-  const previousZotero = (globalThis as { Zotero?: unknown }).Zotero;
+test("readerHooks removes live toolbar buttons when a closed reader remains registered", async () => {
+  const globals = globalThis as Record<string, unknown>;
+  const { Zotero: previousZotero, Cu: previousCu } = globals;
 
   class FakeElement {
     tagName: string;
@@ -1251,15 +1252,20 @@ test("readerHooks injects and cleans up toolbar buttons on already-open standalo
     _iframeWindow: { document: readerDoc },
     _initPromise: Promise.resolve(),
   };
+  const closedFrame = {
+    get document(): never { throw new TypeError("can't access dead object"); },
+  };
+  const readers = [existingReader];
   const handlers = new Map<string, (event: unknown) => void>();
 
-  (globalThis as Record<string, unknown>).Zotero = {
+  globals.Cu = { isDeadWrapper: (value: unknown) => value === closedFrame };
+  globals.Zotero = {
     uiReadyPromise: Promise.resolve(),
     Items: {
       get: (id: number) => id === standalonePdf.id ? standalonePdf : false,
     },
     Reader: {
-      _readers: [existingReader],
+      _readers: readers,
       registerEventListener: (type: string, handler: (event: unknown) => void) => {
         handlers.set(type, handler);
       },
@@ -1294,9 +1300,15 @@ test("readerHooks injects and cleans up toolbar buttons on already-open standalo
     readerDoc.querySelectorAll("[data-zcanvas-toolbar-button]")[0].click();
     assert.deepEqual(opened, [standalonePdf]);
   } finally {
-    dispose();
-    (globalThis as Record<string, unknown>).Zotero = previousZotero;
+    readers.unshift({ ...existingReader, _iframeWindow: closedFrame });
+    try {
+      dispose();
+    } finally {
+      globals.Zotero = previousZotero;
+      globals.Cu = previousCu;
+    }
   }
+  assert.equal(handlers.size, 0);
   assert.equal(readerDoc.customSections.children.length, 0);
   assert.equal(readerDoc.querySelectorAll("[data-zcanvas-toolbar-button]").length, 0);
 });

@@ -4,6 +4,13 @@ import { makeAnchor, parentPaper } from "./library";
 const toolbarButtonAttr = "data-zcanvas-toolbar-button";
 const toolbarSectionAttr = "data-zcanvas-toolbar-section";
 
+function readerDocument(reader: _ZoteroTypes.ReaderInstance) {
+  const win = reader._iframeWindow;
+  if (!win || Cu.isDeadWrapper(win)) return;
+  const doc = win.document;
+  if (doc && !Cu.isDeadWrapper(doc)) return doc;
+}
+
 export function readerHooks(pluginId: string, open: (paper: Zotero.Item, excerpt?: Excerpt) => void, available: () => boolean) {
   let disposed = false;
   const injected = new Set<HTMLElement>();
@@ -23,7 +30,7 @@ export function readerHooks(pluginId: string, open: (paper: Zotero.Item, excerpt
   function ensureToolbar(reader: _ZoteroTypes.ReaderInstance) {
     if (disposed || !available()) return;
     const paper = parentPaper(reader.itemID ? Zotero.Items.get(reader.itemID) : undefined);
-    const doc = reader._iframeWindow?.document;
+    const doc = readerDocument(reader);
     if (!paper || !doc || doc.querySelector(`[${toolbarButtonAttr}]`)) return;
     const container = doc.querySelector(".toolbar .end > .custom-sections")
       ?? doc.querySelector(".end > .custom-sections");
@@ -90,10 +97,12 @@ export function readerHooks(pluginId: string, open: (paper: Zotero.Item, excerpt
     clearTimeout(fallbackTimer);
     Zotero.Reader.unregisterEventListener("createAnnotationContextMenu", annotationMenu);
     Zotero.Reader.unregisterEventListener("renderToolbar", toolbar);
-    for (const section of injected) section.remove();
+    for (const section of injected) {
+      if (!Cu.isDeadWrapper(section)) section.remove();
+    }
     injected.clear();
     for (const reader of Zotero.Reader._readers ?? []) {
-      const doc = reader._iframeWindow?.document;
+      const doc = readerDocument(reader);
       if (!doc) continue;
       doc.querySelectorAll(`[${toolbarSectionAttr}]`).forEach((section) => section.remove());
       doc.querySelectorAll(`[${toolbarButtonAttr}]`).forEach((button) => {

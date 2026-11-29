@@ -35,6 +35,14 @@ function element(doc: Document, name: string, text = "") {
   return node;
 }
 
+function disposeSafely(dispose: () => void) {
+  try {
+    dispose();
+  } catch (error) {
+    Zotero.logError(error instanceof Error ? error : new Error(String(error)));
+  }
+}
+
 function paperIDFor(chat: HTMLElement | null) {
   if (!chat?.matches(paperChat)) return 0;
   const id = Number(chat.dataset.basePaperItemId || chat.dataset.itemId || 0);
@@ -536,9 +544,16 @@ export function watchLLMWindows(receiver: Receiver) {
       const win = subject as unknown as HostWindow;
       if (topic === "domwindowopened") watch(win);
       if (topic === "domwindowclosed") {
-        waiting.get(win)?.();
-        windows.get(win)?.dispose();
-        windows.delete(win);
+        const unwatch = waiting.get(win);
+        if (unwatch) {
+          disposeSafely(unwatch);
+          waiting.delete(win);
+        }
+        const integration = windows.get(win);
+        if (integration) {
+          disposeSafely(() => integration.dispose());
+          windows.delete(win);
+        }
       }
     },
   };
@@ -568,9 +583,10 @@ export function watchLLMWindows(receiver: Receiver) {
     },
     dispose() {
       stopped = true;
-      Services.ww.unregisterNotification(listener as nsIObserver);
-      for (const unwatch of waiting.values()) unwatch();
-      for (const integration of windows.values()) integration.dispose();
+      disposeSafely(() => Services.ww.unregisterNotification(listener as nsIObserver));
+      for (const unwatch of waiting.values()) disposeSafely(unwatch);
+      waiting.clear();
+      for (const integration of windows.values()) disposeSafely(() => integration.dispose());
       windows.clear();
     },
   };
