@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { copyFile, cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { basename, resolve } from "node:path";
 import { build } from "esbuild";
@@ -16,6 +16,7 @@ if (pkg.version !== version) throw new Error("package.json and add-on manifest v
 
 await rm(addon, { recursive: true, force: true });
 await mkdir(canvas, { recursive: true });
+await cp(resolve(root, "addon/content/icons"), resolve(addon, "content/icons"), { recursive: true });
 await writeFile(resolve(addon, "manifest.json"), manifest);
 await copyFile(resolve(root, "addon/bootstrap.js"), resolve(addon, "bootstrap.js"));
 await copyFile(resolve(root, "LICENSE"), resolve(addon, "LICENSE"));
