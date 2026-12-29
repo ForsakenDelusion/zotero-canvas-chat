@@ -466,7 +466,7 @@ test("crystallize delegates note generation to LLM for Zotero, hides utility tur
   }
 });
 
-test("local file storage persists session operations, migrates legacy notes, and skips redundant viewport snapshots", async () => {
+test("local file storage persists session operations, migrates legacy notes, and skips redundant viewport snapshots", async (t) => {
   const dataDir = await mkdtemp(join(tmpdir(), "zcanvas-storage-"));
   const previousZotero = (globalThis as { Zotero?: unknown }).Zotero;
   const previousPathUtils = (globalThis as { PathUtils?: unknown }).PathUtils;
@@ -683,6 +683,71 @@ test("local file storage persists session operations, migrates legacy notes, and
     const sessionC = new CanvasSession(zoteroHost(paperC as unknown as Zotero.Item, win));
     await assert.rejects(sessionC.ready(), /无法读取画布数据笔记/);
     assert.equal(corruptedNote.erased, false);
+
+    await t.test("fallback migration preserves unreadable notes on either side of the valid snapshot", async () => {
+      const paper = makePaper(4, "PAPERD04");
+      const older = addLegacyNote(paper, 401, "<p>Unrecognized data</p>", "2026-11-20 09:00:00");
+      const valid = addLegacyNote(paper, 402, encodeLegacyPayload(olderDoc));
+      const newer = addLegacyNote(paper, 403, corruptedNote.content, "2026-11-22 09:00:00");
+      const host = zoteroHost(paper as unknown as Zotero.Item, win);
+
+      await migrateLegacyNotes();
+      assert.ok(valid.erased);
+      assert.deepEqual(paper.getNotes(), [older.id, newer.id]);
+      assert.deepEqual(await host.load(), olderDoc);
+      await host.save(newerDoc);
+      assert.deepEqual(paper.getNotes(), [older.id, newer.id]);
+    });
+
+    await t.test("opening an existing canvas leaves later arrivals untouched", async () => {
+      const paper = makePaper(5, "PAPERE05");
+      const host = zoteroHost(paper as unknown as Zotero.Item, win);
+      await host.save(olderDoc);
+      const incoming = addLegacyNote(paper, 501, encodeLegacyPayload(newerDoc));
+
+      await migrateLegacyNotes();
+      assert.deepEqual(await host.load(), olderDoc);
+      assert.equal(incoming.erased, false);
+    });
+
+    await t.test("saving and clearing a canvas neither erases nor reimports unmerged notes", async () => {
+      const paper = makePaper(6, "PAPERF06");
+      const host = zoteroHost(paper as unknown as Zotero.Item, win);
+      await host.save(newerDoc);
+      const incoming = addLegacyNote(paper, 601, encodeLegacyPayload(olderDoc));
+      const corrupt = addLegacyNote(paper, 602, corruptedNote.content);
+      await host.save(newerDoc);
+      assert.deepEqual(paper.getNotes(), [incoming.id, corrupt.id]);
+
+      await host.save(emptyDocument());
+      assert.deepEqual(await host.load(), emptyDocument());
+      assert.deepEqual(paper.getNotes(), [incoming.id, corrupt.id]);
+    });
+
+    await t.test("migration keeps a note edited while the local copy is being written", async (t) => {
+      const paper = makePaper(7, "PAPERG07");
+      const host = zoteroHost(paper as unknown as Zotero.Item, win);
+      const note = addLegacyNote(paper, 701, encodeLegacyPayload(olderDoc));
+      const write = IOUtils.writeUTF8;
+      t.mock.method(IOUtils, "writeUTF8", async (...args: Parameters<typeof write>) => {
+        const bytes = await write(...args);
+        note.content = encodeLegacyPayload(newerDoc);
+        return bytes;
+      });
+
+      assert.deepEqual(await host.load(), olderDoc);
+      assert.equal(note.erased, false);
+    });
+
+    await t.test("migration only cleans up after a successful write", async (t) => {
+      const paper = makePaper(8, "PAPERH08");
+      const host = zoteroHost(paper as unknown as Zotero.Item, win);
+      const note = addLegacyNote(paper, 801, encodeLegacyPayload(newerDoc));
+      t.mock.method(IOUtils, "writeUTF8", async () => { throw new Error("Disk full"); });
+
+      await assert.rejects(host.load(), /无法保存画布数据/);
+      assert.equal(note.erased, false);
+    });
   } finally {
     (globalThis as Record<string, unknown>).Zotero = previousZotero;
     (globalThis as Record<string, unknown>).PathUtils = previousPathUtils;
