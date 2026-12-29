@@ -108,17 +108,20 @@ function parseLegacyNote(content: string): CanvasDocument {
   }
 }
 
-async function removeLegacyNotes(paper: Zotero.Item, notes = legacyNotes(paper)) {
-  if (!notes.length) return;
+async function removeLegacyNotes(paper: Zotero.Item, snapshots: Map<Zotero.Item, string>) {
   const library = Zotero.Libraries.get(paper.libraryID);
   if (!library || !library.editable) return;
-  for (const note of notes) {
+  for (const [note, content] of snapshots) {
+    // Zotero can sync changes while the local file is being written.
+    if (note.deleted || note.parentID !== paper.id || !note.hasTag(storageTag) || note.getNote() !== content) continue;
     if (typeof note.eraseTx === "function") await note.eraseTx();
   }
 }
 
-async function writeCanvasFile(file: string, document: CanvasDocument) {
-  if (!document.cards.length && !document.hiddenTurns?.length && !document.runtimeConversations) {
+async function writeCanvasFile(paper: Zotero.Item, file: string, document: CanvasDocument) {
+  // Keep an empty canvas on disk so retained notes cannot restore it after a clear.
+  const empty = !document.cards.length && !document.hiddenTurns?.length && !document.runtimeConversations;
+  if (empty && !legacyNotes(paper).length) {
     if (await IOUtils.exists(file)) await IOUtils.remove(file, { ignoreAbsent: true });
     return;
   }
@@ -132,47 +135,47 @@ export function storage(paper: Zotero.Item) {
     load() {
       return withFileLock(file, async () => {
         if (await IOUtils.exists(file)) {
-          let document: CanvasDocument;
           try {
-            document = documentSchema.parse(JSON.parse(await IOUtils.readUTF8(file)));
+            return documentSchema.parse(JSON.parse(await IOUtils.readUTF8(file)));
           } catch {
             throw new Error("无法读取本地画布数据，请检查数据文件是否损坏。");
           }
-          await removeLegacyNotes(paper).catch(() => undefined);
-          return document;
         }
         const notes = [...legacyNotes(paper)].sort((a, b) =>
           String((b as { dateModified?: string }).dateModified ?? "")
             .localeCompare(String((a as { dateModified?: string }).dateModified ?? "")));
         if (!notes.length) return null;
+        // The newest readable snapshot wins. Only validated snapshots can be retired.
+        const snapshots = new Map<Zotero.Item, string>();
         let document: CanvasDocument | undefined;
         let lastError: unknown;
         for (const note of notes) {
           try {
-            document = parseLegacyNote(note.getNote());
-            break;
+            const content = note.getNote();
+            const snapshot = parseLegacyNote(content);
+            document ??= snapshot;
+            snapshots.set(note, content);
           } catch (error) {
             lastError = error;
           }
         }
         if (!document) throw lastError;
         try {
-          await writeCanvasFile(file, document);
+          await writeCanvasFile(paper, file, document);
         } catch {
           throw new Error("Zotero 无法保存画布数据。");
         }
-        await removeLegacyNotes(paper, notes).catch(() => undefined);
+        await removeLegacyNotes(paper, snapshots).catch(() => undefined);
         return document;
       });
     },
     save(document: CanvasDocument) {
       return withFileLock(file, async () => {
         try {
-          await writeCanvasFile(file, document);
+          await writeCanvasFile(paper, file, document);
         } catch {
           throw new Error("Zotero 无法保存画布数据。");
         }
-        await removeLegacyNotes(paper).catch(() => undefined);
       });
     },
   };
